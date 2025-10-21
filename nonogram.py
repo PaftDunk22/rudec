@@ -109,6 +109,10 @@ def apply_guaranteed_overlaps(grid, rules, axis='row'):
         else:
             current_line = [grid[j][i] for j in range(n)]
 
+        #optimize: skip some impossible rules for first passes
+        if all(line_val == 0 for line_val in current_line) and (sum(rule) < len(current_line) // 2 + 1):
+            continue
+
         # Generate all patterns
         patterns = generate_patterns(n, rule)
 
@@ -132,13 +136,14 @@ def apply_guaranteed_overlaps(grid, rules, axis='row'):
 
 #url: https://www.chiark.greenend.org.uk/~sgtatham/puzzles/js/pattern.html#10x10:4.4/4.1/1/1/1.1/5/3.1/3.1.1.1/7.2/7.2/2.3/2.3/2.5/3.3.2/5/3.2/1.5/1/2.3/1.2
 
-url = "10x10:4.4/4.1/1/1/1.1/5/3.1/3.1.1.1/7.2/7.2/2.3/2.3/2.5/3.3.2/5/3.2/1.5/1/2.3/1.2"
+
 url = input("nonogram url: ")
 
 n, row_rules, col_rules = parse_sgtatham_url(url)
+
 grid = create_grid(n)
 
-print("Size =", n , "x", n)
+print("\nSize =", n , "x", n)
 print("\nRow rules:")
 for r in row_rules:
     print(r, end=" ")
