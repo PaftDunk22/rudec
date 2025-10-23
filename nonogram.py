@@ -8,7 +8,6 @@ def print_grid_num(grid):
         print(row)
     print()
 
-
 def print_grid(grid):
     for row in grid:
         print(' '.join('#' if cell == 1 else '-' if cell == -1 else '.' for cell in row))
@@ -42,37 +41,22 @@ def parse_sgtatham_url(url_string):
 
 
 def generate_patterns(n, rule):
-    """
-    Generate all valid binary sequences of length n for the given rule.
-    Faster than brute-force: only generates sequences that satisfy the rule.
-    """
-    patterns = []
-    num_blocks = len(rule)
-    min_required = sum(rule) + (num_blocks - 1)
-    if min_required > n:
-        return patterns  # impossible rule
-
-    def place_blocks(index, blocks_left, row):
-        """
-        Recursive helper:
-        index = current position in row
-        blocks_left = remaining blocks to place
-        row = current row being built
-        """
-        if not blocks_left:  # no blocks left, fill the rest with 0
-            patterns.append(row + [0]*(n - len(row)))
-            return
-
-        block_len = blocks_left[0]
-        max_start = n - sum(blocks_left) - (len(blocks_left)-1)  # last possible start
-        for start in range(len(row), max_start + 1):
-            new_row = row + [0]*(start - len(row)) + [1]*block_len
-            if len(blocks_left) > 1:
-                new_row.append(0)  # mandatory space between blocks
-            place_blocks(start + block_len + 1, blocks_left[1:], new_row)
-
-    place_blocks(0, rule, [])
-    return patterns
+    results = [[]]
+    for b_i, block_len in enumerate(rule):
+        new_results = []
+        for pattern in results:
+            remaining = rule[b_i+1:]
+            min_start = len(pattern)
+            max_start = n - (sum(remaining)+len(remaining) + (block_len-1))
+            for start in range(min_start, max_start):
+                new = pattern + [0]*(start - len(pattern)) + [1]*block_len
+                if b_i != len(rule) - 1:
+                    new.append(0)
+                new_results.append(new)
+        
+        results = new_results
+    # Pad any remaining space at the end
+    return [p + [0]*(n - len(p)) for p in results]
 
 def guaranteed_overlap(patterns,n):
     if not patterns:
@@ -109,19 +93,17 @@ def apply_guaranteed_overlaps(grid, rules, axis='row'):
         else:
             current_line = [grid[j][i] for j in range(n)]
 
-        #optimize: skip some impossible rules for first passes
-        if all(line_val == 0 for line_val in current_line) and (sum(rule) < len(current_line) // 2 + 1):
+        if all(line_val == 0 for line_val in current_line) and (sum(rule) <= len(current_line) // 2):
+            print("skiped",rule)
             continue
 
-        # Generate all patterns
         patterns = generate_patterns(n, rule)
 
-        if not all(p == 0 for p in current_line):
+        if not all(val == 0 for val in current_line):
             patterns = filter_patterns(patterns, current_line)
 
         overlap = guaranteed_overlap(patterns,n)
 
-        # Update the grid
         for j, val in enumerate(overlap):
             if val != 0:
                 if axis == 'row':
@@ -161,6 +143,8 @@ while changed:
     changed = False
     if apply_guaranteed_overlaps(grid, row_rules, axis='row'):
         changed = True
+        print("after",iteration,"row check")
+        print_grid(grid)
     if apply_guaranteed_overlaps(grid, col_rules, axis='col'):
         changed = True
     print(iteration,". Pass\n")
