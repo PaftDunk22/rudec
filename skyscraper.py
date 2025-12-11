@@ -1,0 +1,210 @@
+from itertools import permutations
+
+def parse_url(url_string):
+    size_part, data_part, predifined_moves = url_string.split(":", 2)
+    n = int(size_part.split("x")[0])
+
+    print("n,size,data,pre", n, size_part, data_part, predifined_moves)
+
+    segments = data_part.split("/")
+    segments = [[int(c) for c in s] for s in segments]
+
+    col_rules = segments[0]
+    row_rules = segments[1]
+
+    col_rules_top = col_rules[:n]
+    col_rules_bot = col_rules[n:]
+
+    row_rules_left = row_rules[:n]
+    row_rules_right = row_rules[n:]
+
+    print("rl,rr,ct,cb,pre",row_rules_left,row_rules_right, col_rules_top,col_rules_bot,predifined_moves)
+
+    letters=['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z']
+    numbers = ["0","1","2","3","4","5","6","7","8","9"]
+
+    grid = create_grid(n)
+
+    to_be_grid = []
+
+    for char in predifined_moves:
+        if char in(letters):
+            for _ in range(letters.index(char) + 1):
+                to_be_grid.append(0)
+        elif char in(numbers):
+            to_be_grid.append(int(char))
+
+    grid = [to_be_grid[i:i+n] for i in range(0, len(to_be_grid), n)]
+
+    rules = row_rules_left,row_rules_right,col_rules_top,col_rules_bot
+
+    return n, rules, grid
+
+def create_grid(n):
+    return [[0 for _ in range(n)] for _ in range(n)]
+
+def print_grid_num(grid):
+    for row in grid:
+        print(row)
+    print()
+
+def print_grid(grid):
+    for row in grid:
+        print(' '.join(str(cell) for cell in row))
+    print()
+
+def unpack_rules(rules):
+    row_rules_left,row_rules_right, col_rules_top,col_rules_bot = rules[0],rules[1],rules[2],rules[3]
+    return row_rules_left,row_rules_right, col_rules_top,col_rules_bot
+
+def print_grid_with_rules(grid, rules):
+    rowL,rowR,colT,colB = unpack_rules(rules)
+
+    print("\t", end="")
+    for c in colT:
+        print(c, end=" ")
+    print()
+    print("")
+    for i in range(n):
+        print(f"{rowL[i]}\t", end="")
+        for cell in grid[i]:
+            print(cell, end=" ")
+        print("\t",rowR[i])
+    print("")
+    print("\t", end="")
+    for c in colB:
+        print(c, end=" ")
+
+    print("")
+
+
+def get_line(data,axis="row"):
+    if(axis=="row"):
+        return grid[data][:n]
+    else:
+        return [grid[i][data] for i in range(n)]
+    
+def get_current_sight(pattern):
+    current_sight = 1
+    isSeen = None
+    for i,val in enumerate(pattern):
+        for x in range(i):
+            isSeen = True
+            if(val<pattern[x]):
+                isSeen = False
+                break
+        if (isSeen == True):
+            current_sight+=1
+
+    return current_sight
+
+def is_fistting_rule(pattern,rule):
+    if(rule == 0):
+        return True
+    if(get_current_sight(pattern) == rule):
+        return True
+    else:
+        return False
+
+def generate_patterns(rule,current_pattern,patterns,current_line,available_numbers,axis="normal"):
+
+    for number in list(available_numbers):
+        current_pattern.append(number)
+        available_numbers.remove(number)
+
+        if( ( get_current_sight(current_pattern) > rule or not overlap_with_currentLine(current_pattern,current_line) )and rule !=0):
+            available_numbers.append(number)
+            current_pattern.pop()
+            continue
+
+        generate_patterns(rule,current_pattern,patterns,current_line,available_numbers,axis)
+        available_numbers.append(number)
+        current_pattern.pop()
+    
+    if((get_current_sight(current_pattern) == rule or rule == 0) and len(current_pattern) == n):
+        if(axis !="normal"):
+            current_pattern.reverse()
+        patterns.append(list(current_pattern))
+    
+    return patterns
+
+def overlap_with_currentLine(pattern,current_line):
+    for i in range(len(pattern)):
+        if(current_line[i] !=0):
+            if(pattern[i] != current_line[i] ):
+                return False
+    return True
+
+def apply_guarantee(patterns,current_line):
+    
+    final_pattern = []
+    for i in range(n):
+        values = [p[i] for p in patterns]
+
+        if all (val == values[0] for val in values):
+            final_pattern.append(values[0])
+        else:
+            final_pattern.append(current_line[i])
+        
+    return final_pattern
+
+def solve(grid): 
+    for row in range(n):
+        for col in range(n):
+            current_row_line = get_line(row,axis="row")
+            current_col_line = get_line(col,axis="col")
+            
+            rL,rR = rowL[row],rowR[row]
+            cT,cB = colT[col],colB[col]
+
+            row_patterns = []
+            col_patterns = []
+
+            for pattern in all_rows:
+                reversePattern = pattern[::-1]
+                row_patterns.append(pattern)
+                col_patterns.append(pattern)
+                if(not is_fistting_rule(pattern,rL) or not is_fistting_rule(reversePattern,rR)):
+                    row_patterns.remove(pattern)
+                if(not is_fistting_rule(pattern,cT) or not is_fistting_rule(reversePattern,cB)):
+                    col_patterns.remove(pattern)
+
+            print(row,col, row_patterns)
+
+            row_pattern = apply_guarantee(row_patterns,current_row_line)
+            col_pattern = apply_guarantee(col_patterns,current_col_line)
+
+
+            grid[row][:n] = row_pattern
+            for i in range(n):
+                grid[i][col] = col_pattern[i]
+
+
+url = "5x5:3214212223/3233123123:y"
+#url = "6x6:422125233421/422313332221:a3d2i6t"
+#url= "4x4:00000000/20003000:p"
+
+n,rules,grid = parse_url(url)
+rowL,rowR,colT,colB = unpack_rules(rules)
+
+available_numbers = []
+for i in range(n):
+    available_numbers.append(i+1)
+
+print("Start state:")
+print_grid_with_rules(grid,rules)
+
+all_rows = list(permutations(list(range(1,n+1))))
+
+solve(grid)
+solve(grid)
+grid[1][1] = 5
+
+print("idk man TEST")
+print_grid_with_rules(grid,rules)
+
+solve(grid)
+solve(grid)
+
+print("idk man")
+print_grid_with_rules(grid,rules)
