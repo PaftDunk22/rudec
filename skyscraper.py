@@ -1,5 +1,3 @@
-from itertools import permutations
-
 def parse_url(url_string):
     size_part, data_part, predifined_moves = url_string.split(":", 2)
     n = int(size_part.split("x")[0])
@@ -77,8 +75,7 @@ def print_grid_with_rules(grid, rules):
 
     print("")
 
-
-def get_line(data,axis="row"):
+def get_line(grid,data,axis="row"):
     if(axis=="row"):
         return grid[data][:n]
     else:
@@ -106,26 +103,41 @@ def is_fistting_rule(pattern,rule):
     else:
         return False
 
-def generate_patterns(rule,current_pattern,patterns,current_line,available_numbers,axis="normal"):
+def min_max_pattern_sight(pattern):
 
-    for number in list(available_numbers):
-        current_pattern.append(number)
-        available_numbers.remove(number)
+    if(pattern == []):
+        return 1,n
+    else:
+        current_sight=get_current_sight(pattern)
+        return current_sight + ( 1 if max(pattern) != n else 0), current_sight + (n - max(pattern))
 
-        if( ( get_current_sight(current_pattern) > rule or not overlap_with_currentLine(current_pattern,current_line) )and rule !=0):
-            available_numbers.append(number)
-            current_pattern.pop()
-            continue
+def reverse_min_max_pattern_sight(pattern):
+    if(pattern == []):
+        return 1,n
+    else:
+        current_sight=get_current_sight(pattern)
+        return (2 if n - max(pattern) == 0 else 1 ), (1 + n - current_sight + ( 1 if max(pattern) != n else 0) )
 
-        generate_patterns(rule,current_pattern,patterns,current_line,available_numbers,axis)
-        available_numbers.append(number)
-        current_pattern.pop()
+def generate_pattern(pattern, patterns,current_line,rule1,rule2):
     
-    if((get_current_sight(current_pattern) == rule or rule == 0) and len(current_pattern) == n):
-        if(axis !="normal"):
-            current_pattern.reverse()
-        patterns.append(list(current_pattern))
+    if len(pattern) == n:
+        reversed_pattern = list(reversed(pattern))
+        if is_fistting_rule(pattern, rule1) and is_fistting_rule(reversed_pattern, rule2) and overlap_with_currentLine(pattern, current_line):
+            patterns.append(pattern)
+        return
+
+    minP,maxP = min_max_pattern_sight(pattern)
+    if(not overlap_with_currentLine(pattern,current_line) or ( not rule1 == 0 and (rule1 < minP or rule1 > maxP ) )):
+        return
     
+    r_minP,r_maxP = reverse_min_max_pattern_sight(pattern)
+    if(not overlap_with_currentLine(pattern,current_line) or ( not rule2 == 0 and (rule2 < (r_minP) or rule2 > (r_maxP) ) )):
+        return
+
+    for i in range(1, n+1):
+        if i not in pattern:
+            generate_pattern(pattern + [i], patterns,current_line,rule1,rule2)
+
     return patterns
 
 def overlap_with_currentLine(pattern,current_line):
@@ -136,75 +148,143 @@ def overlap_with_currentLine(pattern,current_line):
     return True
 
 def apply_guarantee(patterns,current_line):
-    
-    final_pattern = []
+
+    final_pattern = current_line[:]
+
+    if(patterns == []):
+        return final_pattern
+
     for i in range(n):
         values = [p[i] for p in patterns]
-
-        if all (val == values[0] for val in values):
-            final_pattern.append(values[0])
-        else:
-            final_pattern.append(current_line[i])
+        if ( (all (val == values[0] for val in values))):
+                final_pattern[i] = values[0]
         
     return final_pattern
 
-def solve(grid): 
-    for row in range(n):
-        for col in range(n):
-            current_row_line = get_line(row,axis="row")
-            current_col_line = get_line(col,axis="col")
+def apply_to_grid(grid,spot,pattern,axis="row"):
+    if(axis=="row"):
+        grid[spot][:n] = pattern
+    else:
+        for i in range(n):
+            grid[i][spot] = pattern[i]
+
+def is_line_solved(current_line):
+    return all(val != 0 for val in current_line)
+
+def copy_grid(grid):
+    return [row[:] for row in grid]
+
+def is_complete(grid):
+    return all(all(cell != 0 for cell in row) for row in grid)
+
+def apply_guarantees_and_give_patterns(grid):
+    min_pattern = float('inf')
+    axis = "None"
+    spot = "None"
+    lower_constraint_patterns = []
+
+    for i in range(n):
+            current_row_line = get_line(grid,i,axis="row")
+            rL,rR = rowL[i],rowR[i]
+            if(is_line_solved(current_row_line)):
+                continue
+
+            row_patterns = generate_pattern([],[],current_row_line,rL,rR)
+
+            if(row_patterns == []):
+                return "impossible"
             
-            rL,rR = rowL[row],rowR[row]
-            cT,cB = colT[col],colB[col]
-
-            row_patterns = []
-            col_patterns = []
-
-            for pattern in all_rows:
-                reversePattern = pattern[::-1]
-                row_patterns.append(pattern)
-                col_patterns.append(pattern)
-                if(not is_fistting_rule(pattern,rL) or not is_fistting_rule(reversePattern,rR)):
-                    row_patterns.remove(pattern)
-                if(not is_fistting_rule(pattern,cT) or not is_fistting_rule(reversePattern,cB)):
-                    col_patterns.remove(pattern)
-
-            print(row,col, row_patterns)
-
+            row_length = len(row_patterns)
+            
+            if( row_length <  min_pattern  and not is_line_solved(current_row_line)):
+                min_pattern = row_length
+                spot = i
+                axis = "row"
+                lower_constraint_patterns = row_patterns
+     
             row_pattern = apply_guarantee(row_patterns,current_row_line)
+            apply_to_grid(grid,i,row_pattern)
+
+    for i in range(n):    
+            current_col_line = get_line(grid,i,axis="col")
+            cT,cB = colT[i],colB[i]
+            if(is_line_solved(current_row_line)):
+                continue
+
+            col_patterns = generate_pattern([],[],current_col_line,cT,cB)
+
+            if(col_patterns == []):
+                return "impossible"
+            
+            col_length = len(col_patterns)
+
+            if (col_length < min_pattern  and not is_line_solved(current_col_line) ):
+                min_pattern = col_length
+                spot = i
+                axis = "col"
+                lower_constraint_patterns = col_patterns
+    
             col_pattern = apply_guarantee(col_patterns,current_col_line)
+            apply_to_grid(grid,i,col_pattern,"col")
+
+    return spot,axis,lower_constraint_patterns
 
 
-            grid[row][:n] = row_pattern
-            for i in range(n):
-                grid[i][col] = col_pattern[i]
+def solve(grid):
+    while True:
 
+        old_grid = copy_grid(grid)
 
-url = "5x5:3214212223/3233123123:y"
-#url = "6x6:422125233421/422313332221:a3d2i6t"
-#url= "4x4:00000000/20003000:p"
+        get_assumption = apply_guarantees_and_give_patterns(grid)
+
+        if(is_complete(grid)):
+            print("SOLVED:")
+            print_grid_with_rules(grid,rules)
+            return grid
+
+        if get_assumption == "impossible":
+            return "impossible"
+        spot, axis, patterns = get_assumption
+        
+        if grid != old_grid:
+            continue
+        
+        print("State after deterministic:")
+        print_grid_with_rules(grid,rules)
+
+        print("ASSUMING PATTERN...")
+
+        potential_patterns = patterns
+
+        for pattern in potential_patterns:
+            backup = copy_grid(grid)
+
+            print("guessing pattern at spot with axis", pattern, spot, axis)
+
+            apply_to_grid(grid,spot,pattern,axis)
+
+            result = solve(grid)
+
+            if(result == "impossible"):
+                print("wrong guess for pattern at spot with axis", pattern, spot, axis)
+                grid = backup
+            if result != "impossible":
+                return result
+
+        return result
+
+#url = "5x5:3214212223/3233123123:y"
+#url = "6x6:422125233421/422313332221:a3d2i6s"
+#url= "4x4:33212132/42121242:p"
+#url = "6x6:340300014300/250400300202:u2n"
+#url = "6x6:002005002040/053003400300:j6i3u"
+url = "6x6:030410300000/030240002320:ffc2bffd2a"
 
 n,rules,grid = parse_url(url)
 rowL,rowR,colT,colB = unpack_rules(rules)
 
-available_numbers = []
-for i in range(n):
-    available_numbers.append(i+1)
-
 print("Start state:")
 print_grid_with_rules(grid,rules)
 
-all_rows = list(permutations(list(range(1,n+1))))
-
-solve(grid)
-solve(grid)
-grid[1][1] = 5
-
-print("idk man TEST")
-print_grid_with_rules(grid,rules)
-
-solve(grid)
 solve(grid)
 
-print("idk man")
-print_grid_with_rules(grid,rules)
