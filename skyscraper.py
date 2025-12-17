@@ -51,12 +51,12 @@ def print_grid(grid):
         print(' '.join(str(cell) for cell in row))
     print()
 
-def unpack_rules(rules):
+def unpack_rules():
     row_rules_left,row_rules_right, col_rules_top,col_rules_bot = rules[0],rules[1],rules[2],rules[3]
     return row_rules_left,row_rules_right, col_rules_top,col_rules_bot
 
-def print_grid_with_rules(grid, rules):
-    rowL,rowR,colT,colB = unpack_rules(rules)
+def print_grid_with_rules(grid):
+    rowL,rowR,colT,colB = unpack_rules()
 
     print("\t", end="")
     for c in colT:
@@ -229,6 +229,22 @@ def apply_guarantees_and_give_patterns(grid):
 
     return spot,axis,lower_constraint_patterns
 
+def duplicate_in(pattern):
+    status = [0 for _ in range(n+1)]
+    for i in range(n):
+        status[pattern[i]]+=1
+        if(status[pattern[i]] > 1):
+            return True
+    return False
+
+def duplicate_numbers(grid):
+    for i in range(n):
+        current_row_line = get_line(grid,i,"row")
+        current_col_line = get_line(grid,i,"col")
+
+        if(duplicate_in(current_row_line) or duplicate_in(current_col_line)):
+            return True
+    return False
 
 def solve(grid):
     while True:
@@ -238,8 +254,10 @@ def solve(grid):
         get_assumption = apply_guarantees_and_give_patterns(grid)
 
         if(is_complete(grid)):
+            if(duplicate_numbers(grid)):
+                return "impossible"
             print("SOLVED:")
-            print_grid_with_rules(grid,rules)
+            print_grid_with_rules(grid)
             return grid
 
         if get_assumption == "impossible":
@@ -250,7 +268,7 @@ def solve(grid):
             continue
         
         print("State after deterministic:")
-        print_grid_with_rules(grid,rules)
+        print_grid_with_rules(grid)
 
         print("ASSUMING PATTERN...")
 
@@ -259,7 +277,7 @@ def solve(grid):
         for pattern in potential_patterns:
             backup = copy_grid(grid)
 
-            print("guessing pattern at spot with axis", pattern, spot, axis)
+            print("guessing pattern at spot with axis", pattern, spot+1, axis)
 
             apply_to_grid(grid,spot,pattern,axis)
 
@@ -278,13 +296,16 @@ def solve(grid):
 #url= "4x4:33212132/42121242:p"
 #url = "6x6:340300014300/250400300202:u2n"
 #url = "6x6:002005002040/053003400300:j6i3u"
-url = "6x6:030410300000/030240002320:ffc2bffd2a"
+#url = "6x6:030410300000/030240002320:ffc2bffd2a"
+#url="6x6:034000000040/252002100200:fffb1ce1f"
+
+url="4x4:33000023/00010000:dddd"
 
 n,rules,grid = parse_url(url)
-rowL,rowR,colT,colB = unpack_rules(rules)
+rowL,rowR,colT,colB = unpack_rules()
 
 print("Start state:")
-print_grid_with_rules(grid,rules)
+print_grid_with_rules(grid)
 
 solve(grid)
 

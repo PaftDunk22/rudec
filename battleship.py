@@ -1,5 +1,3 @@
-from urllib.parse import unquote
-
 ship_lengths_on_board = []
 left_dir  = ((0,-1),)
 right_dir = ((0,1),)
@@ -23,15 +21,12 @@ ship_parts = [
 [1,"one","N","O",diag_dirs+up_down_dirs+left_right_dirs],
 ]
 
+ship_piece= ["<","^",">","v","=","|","x","#","O"]
+
 horizontal_ship = ["<","=",">"]
 vertical_ship = ["^","|","v"]
 
 def parse_url(url_string):
-    
-    url_string = unquote(url_string)
-
-    if "#" in url_string:
-        url_string = url_string.split("#", 1)[1]
 
     size_part, data_part, ship_part = url_string.split(":", 2)
     n = int(size_part.split("x")[0])
@@ -67,7 +62,7 @@ def print_grid(grid):
 
 def insert_predetermined(grid):
     while True:
-        print("Insert predetermined moves, choose ship piece or empty spot,then location, then direction")
+        print("Insert predetermined moves: choose ship piece or empty spot,then location, then direction")
         val = int(input("0 to exit, 1 for one piece, 2 for mid piece, 3 for final piece,4 for unknown fill, 5 for empty spot (sea): "))
 
         if(val == 0):
@@ -75,10 +70,8 @@ def insert_predetermined(grid):
 
         row, col = (int(x) - 1 for x in input("Enter row and column in format (r,c): ").split(","))
 
-        print("r,c: ",row , col)
-
         direction = "N"
-        if(val !=1 and val !=5):
+        if(val !=1 and val !=5 and val != 4):
             direction = input("Input direction of piece, mid part can be LR(left-right) or UD(up-down), final part can be L U R or D: ")
 
         for part in ship_parts:
@@ -94,6 +87,8 @@ def place_ship_piece(grid,r,c,part=ship_parts[1]):
 
     if(grid[r][c] != "~"):
         grid[r][c] = part[3]
+        if(r > 7):
+            print("placing ship piece at r,c", r+1, c+1)
         for spot in sea_fill:
             nr,nc = (spot[0]+r),(spot[1] + c)
 
@@ -114,7 +109,7 @@ def fill_guarantee_and_mark_empty(grid, rules, axis='row'):
         else:
             current_line = [grid[j][i] for j in range(n)]
     
-        filled = sea = empty =0
+        filled = sea = empty = 0
         rule = int(rule)
 
         for val in current_line:
@@ -204,7 +199,7 @@ def finalize_ships(grid):
                     grid[nr][nc] = ship_orientation[1]
 
 
-def get_ship_length(grid, r, c, visited):
+def get_ship_length(grid, r, c):
     cells = [(r,c)]
 
     dr = dc = 0
@@ -233,7 +228,7 @@ def ship_length_match(grid):
         for col in range(n):
             if grid[row][col] in ship_piece and not visited[row][col]:
 
-                length, cells = get_ship_length(grid, row, col, visited)
+                length, cells = get_ship_length(grid, row, col)
                 actual.append(length)
 
                 for r, c in cells:
@@ -246,7 +241,7 @@ def ship_length_match(grid):
 
     return actual == needed_ships
 
-def print_grid_with_rules(grid, row_rules, col_rules):
+def print_grid_with_rules(grid):
 
     print("\t", end="")
     for c in col_rules:
@@ -258,7 +253,8 @@ def print_grid_with_rules(grid, row_rules, col_rules):
             print(cell, end=" ")
         print("")
 
-
+def isSolved(grid):
+    return all(cell != "." for row in grid for cell in row)
 
 def solve(grid):
     while True:
@@ -267,14 +263,13 @@ def solve(grid):
         result=fill_guarantee_and_mark_empty(grid, row_rules, axis='row')
         if result == "impossible":
             return result
-        print("after row rule")
-        print_grid(grid)
+
         result=fill_guarantee_and_mark_empty(grid, col_rules, axis='col')
         if result == "impossible":
             return result
         
-        print("after colum rule")
-        print_grid(grid)
+        print("after row and column rule")
+        print_grid_with_rules(grid)
 
         if grid != old_grid:
             continue 
@@ -284,7 +279,7 @@ def solve(grid):
                 return "impossible"
             print("SOLVED GRID:")
             finalize_ships(grid)
-            print_grid_with_rules(grid,row_rules,col_rules)
+            print_grid_with_rules(grid)
             return True
 
         for i in range(n):
@@ -304,13 +299,7 @@ def solve(grid):
 
                     return result
                 
-                
-def isSolved(grid):
-    return all(cell != "." for row in grid for cell in row)
-
 #url: 7x7:212311/221302:3123
-
-ship_piece= ["<","^",">","v","=","|","x","#"]
 
 url = input("battleship url: ")
 
