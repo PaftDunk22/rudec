@@ -85,10 +85,9 @@ def place_ship_piece(grid,r,c,part=ship_parts[1]):
 
     sea_fill = part[4]
 
-    if(grid[r][c] != "~"):
+    if(grid[r][c] != "~"  and grid[r][c] not in ship_piece):
         grid[r][c] = part[3]
-        if(r > 7):
-            print("placing ship piece at r,c", r+1, c+1)
+        print("placing ship piece at r,c", r+1, c+1)
         for spot in sea_fill:
             nr,nc = (spot[0]+r),(spot[1] + c)
 
@@ -153,6 +152,7 @@ def get_list_from_ship_lengths(ships):
     return ship_rules
         
 def finalize_ships(grid):
+    visited = []
     for row in range(n):
         for col in range(n):
             count = 1
@@ -160,14 +160,14 @@ def finalize_ships(grid):
             direction = (0,0)
             ship_orientation = vertical_ship
             val = grid[row][col]
-            if(val == "#"):
+            if(val in ship_piece and (row,col) not in visited):
                 for dir in cardinal_dirs:
                     nr,nc = (dir[0]+row),(dir[1] + col)
                     if(is_in_bounds(nr,nc) and grid[nr][nc] in ship_piece):
                         direction = dir
                         if(direction in left_right_dirs):
                             ship_orientation = horizontal_ship
-                        part = (nr,nc)
+
                 if(direction != (0,0)):
                     for i in range(n):
                         space = ((direction[0]*i),(direction[1]*i))
@@ -176,12 +176,14 @@ def finalize_ships(grid):
                         if(is_in_bounds(nr,nc) and grid[nr][nc] in ship_piece):
                             count+=1
                             part = (nr,nc)
+                            visited.append(part)
                             ship_part.append(part)
                         else:
                             break
 
                 if(count==1):
                     grid[row][col] = "O"
+                    visited.append((row,col))
             if(count>1):
                 fin1=ship_part[0]
                 fin2=ship_part[-1]
@@ -197,7 +199,6 @@ def finalize_ships(grid):
                 for part in ship_part:
                     nr,nc = part
                     grid[nr][nc] = ship_orientation[1]
-
 
 def get_ship_length(grid, r, c):
     cells = [(r,c)]
@@ -325,7 +326,7 @@ for s,v in ship_rules:
 print("\n----------------------------------------------------------")
 
 insert_predetermined(grid)
-
+print("\n")
 print_grid(grid)
 
 print("Solving:")
