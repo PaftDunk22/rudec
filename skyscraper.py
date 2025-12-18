@@ -276,15 +276,15 @@ def solve(grid):
 
         for pattern in potential_patterns:
             backup = copy_grid(grid)
-
-            print("guessing pattern at spot with axis", pattern, spot+1, axis)
+            
+            print(f"Guessing {pattern} at {axis} {spot+1}")
 
             apply_to_grid(grid,spot,pattern,axis)
 
             result = solve(grid)
 
             if(result == "impossible"):
-                print("wrong guess for pattern at spot with axis", pattern, spot, axis)
+                print(f"Wrong guess {pattern} at {axis} {spot+1}")
                 grid = backup
             if result != "impossible":
                 return result
@@ -308,4 +308,5 @@ print("Start state:")
 print_grid_with_rules(grid)
 
 solve(grid)
+
 
