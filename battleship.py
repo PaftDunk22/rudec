@@ -87,7 +87,6 @@ def place_ship_piece(grid,r,c,part=ship_parts[1]):
 
     if(grid[r][c] != "~"  and grid[r][c] not in ship_piece):
         grid[r][c] = part[3]
-        print("placing ship piece at r,c", r+1, c+1)
         for spot in sea_fill:
             nr,nc = (spot[0]+r),(spot[1] + c)
 
@@ -159,8 +158,8 @@ def finalize_ships(grid):
             ship_part = []
             direction = (0,0)
             ship_orientation = vertical_ship
-            val = grid[row][col]
-            if(val in ship_piece and (row,col) not in visited):
+
+            if(grid[row][col] in ship_piece and (row,col) not in visited):
                 for dir in cardinal_dirs:
                     nr,nc = (dir[0]+row),(dir[1] + col)
                     if(is_in_bounds(nr,nc) and grid[nr][nc] in ship_piece):
@@ -199,44 +198,37 @@ def finalize_ships(grid):
                 for part in ship_part:
                     nr,nc = part
                     grid[nr][nc] = ship_orientation[1]
-
-def get_ship_length(grid, r, c):
-    cells = [(r,c)]
-
-    dr = dc = 0
-    for cdr, cdc in cardinal_dirs:
-        nr, nc = r + cdr, c + cdc
-        if (is_in_bounds(nr, nc) and grid[nr][nc] in ship_piece):
-            dr, dc = cdr, cdc
-            break
-
-    if dr == dc == 0:
-        return 1, cells
-
-    r_move, c_move = r + dr, c + dc
-    while (is_in_bounds(r_move, c_move) and grid[r_move][c_move] in ship_piece):
-        cells.append((r_move,c_move))
-        r_move += dr
-        c_move += dc
-
-    return len(cells), cells
-
+       
 def ship_length_match(grid):
-    visited = [[False]*n for _ in range(n)]
+    visited = []
     actual = []
-
+    count = 0
     for row in range(n):
         for col in range(n):
-            if grid[row][col] in ship_piece and not visited[row][col]:
+            direction = (0,0)
+            if(grid[row][col] in ship_piece and (row,col) not in visited):
+                count+=1
+                visited.append((row,col))
+                for dir in cardinal_dirs:
+                    nr,nc = (dir[0]+row),(dir[1] + col)
+                    if(is_in_bounds(nr,nc) and grid[nr][nc] in ship_piece):
+                        direction = dir
 
-                length, cells = get_ship_length(grid, row, col)
-                actual.append(length)
+                if(direction != (0,0)):
+                    for i in range(1,n):
+                        space = ((direction[0]*i),(direction[1]*i))
+                        nr,nc = (space[0]+row),(space[1] + col)
 
-                for r, c in cells:
-                    visited[r][c] = True
-
+                        if(is_in_bounds(nr,nc) and grid[nr][nc] in ship_piece):
+                            count+=1
+                            visited.append((nr,nc))
+                        else:
+                            break
+            if(count !=0):
+                actual.append(count)
+            count = 0                    
+    
     actual.sort(reverse=True)
-
     print("actual ships:", actual)
     print("needed_ships:", needed_ships)
 
