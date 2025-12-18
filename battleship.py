@@ -279,13 +279,13 @@ def solve(grid):
             for j in range(n):
                 if(grid[i][j] == "."):
                     backup = copy_grid(grid)
-                    print("guess x at r,c",i+1, j+1)
+                    print(f"Guess x at {i+1},{j+1}")
 
                     place_ship_piece(grid,i,j)
                     result = solve(grid)
 
                     if(result=="impossible"):
-                        print("wrong guess, its sea at r,c",i+1, j+1)
+                        print(f"Wrong guess its sea at {i+1},{j+1}")
                         grid = backup
                         place_sea(grid,i,j)
                         return solve(grid)
