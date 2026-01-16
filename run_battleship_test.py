@@ -22,6 +22,8 @@ inputs = [
     "0"
 ]
 
+#this last input will be the one used, ones above are redundant/can be used as other examples
+
 inputs = [
 "10x10:2150050421/0232332122:41234",
 "5",
@@ -59,3 +61,4 @@ print(stdout)
 if stderr:
     print("errors:")
     print(stderr)
+
