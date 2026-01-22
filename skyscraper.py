@@ -32,6 +32,8 @@ def parse_url(url_string):
         elif char in(numbers):
             to_be_grid.append(int(char))
 
+    to_be_grid = to_be_grid[:n*n]
+
     grid = [to_be_grid[i:i+n] for i in range(0, len(to_be_grid), n)]
 
     rules = row_rules_left,row_rules_right,col_rules_top,col_rules_bot
@@ -185,6 +187,9 @@ def apply_guarantees_and_give_patterns(grid):
 
     for i in range(n):
             current_row_line = get_line(grid,i,axis="row")
+            if(duplicate_in(current_row_line)):
+                return "impossible"
+            
             rL,rR = rowL[i],rowR[i]
             if(is_line_solved(current_row_line)):
                 continue
@@ -207,6 +212,10 @@ def apply_guarantees_and_give_patterns(grid):
 
     for i in range(n):    
             current_col_line = get_line(grid,i,axis="col")
+
+            if(duplicate_in(current_col_line)):
+                return "impossible"
+            
             cT,cB = colT[i],colB[i]
             if(is_line_solved(current_row_line)):
                 continue
@@ -233,7 +242,7 @@ def duplicate_in(pattern):
     status = [0 for _ in range(n+1)]
     for i in range(n):
         status[pattern[i]]+=1
-        if(status[pattern[i]] > 1):
+        if(status[pattern[i]] > 1 and pattern[i] !=0):
             return True
     return False
 
@@ -295,11 +304,11 @@ def solve(grid):
 #url = "6x6:422125233421/422313332221:a3d2i6s"
 #url= "4x4:33212132/42121242:p"
 #url = "6x6:340300014300/250400300202:u2n"
-#url = "6x6:002005002040/053003400300:j6i3u"
 #url = "6x6:030410300000/030240002320:ffc2bffd2a"
 #url="6x6:034000000040/252002100200:fffb1ce1f"
 
 url="4x4:33000023/00010000:dddd"
+url = "6x6:002005002040/053003400300:j6i3u"
 
 n,rules,grid = parse_url(url)
 rowL,rowR,colT,colB = unpack_rules()
